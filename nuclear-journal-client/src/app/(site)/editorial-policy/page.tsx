@@ -11,7 +11,7 @@ export default function EditorialPolicyPage() {
     <StaticPage title="Editorial Policy" intro="How an article moves from submission to publication.">
       <h2>Review and decisions</h2>
       <p>
-        Submissions are screened by an editor and may be sent to one or more reviewers with relevant expertise. Reviewers provide structured feedback and a recommendation. That recommendation is advisory: the editor makes every final decision.
+        Submissions are screened by an editor and may be sent to one or more reviewers with relevant expertise. Reviewers provide structured feedback and can approve an article. When several reviewers are assigned, all of those who review it must approve. If a reviewer recommends changes or rejection, an editor decides the outcome. Editors can also review and approve articles themselves, and only an editor can publish.
       </p>
       <h2>Confidentiality</h2>
       <p>

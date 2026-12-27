@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { api, errorMessage } from "@/lib/client-api";
-import { formatDate, humanize } from "@/lib/format";
+import { formatDate, recommendationLabel } from "@/lib/format";
 import type { ReviewerAssignmentDetail } from "@/lib/types";
 
 function InvitationActions({ id, onDone }: { id: string; onDone: () => void }) {
@@ -117,7 +117,7 @@ export default function ReviewerAssignmentPage() {
               <div>
                 <h2 id="review-heading" className="text-2xl font-semibold">Your review</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Score each criterion from 1 to 5. Your recommendation is advisory: the editor makes the final decision.
+                  Score each criterion from 1 to 5. Then approve the article, or recommend changes or rejection. An editor publishes approved articles.
                 </p>
               </div>
               <ReviewForm assignment={assignment} onDone={reload} />
@@ -127,7 +127,7 @@ export default function ReviewerAssignmentPage() {
           {assignment.review?.status === "submitted" ? (
             <section aria-label="Submitted review" className="rounded-lg border bg-card p-5">
               <p className="font-medium">Submitted {formatDate(assignment.review.submittedAt)}</p>
-              <p className="mt-1 text-sm text-muted-foreground">Recommendation: {humanize(assignment.review.recommendation ?? "none")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Decision: {recommendationLabel(assignment.review.recommendation)}</p>
               <p className="mt-3 leading-7 whitespace-pre-wrap">{assignment.review.comments}</p>
             </section>
           ) : null}

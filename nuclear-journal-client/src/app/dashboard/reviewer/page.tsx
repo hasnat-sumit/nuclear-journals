@@ -94,7 +94,7 @@ export default function ReviewerDashboard() {
 
   return (
     <RoleGuard role="reviewer">
-      <PageTitle title="Reviewer dashboard" description="Review assigned articles. Your recommendations go to the editors, who make the final decision." />
+      <PageTitle title="Reviewer dashboard" description="Review and approve assigned articles. Editors publish the articles you approve." />
       {loading ? <LoadingSkeleton /> : null}
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
       {data ? (

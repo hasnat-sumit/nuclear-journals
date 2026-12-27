@@ -25,7 +25,7 @@ const score = z.number({ error: "Choose a score" }).int().min(1).max(5);
 
 const finalSchema = z.object({
   criteria: z.object({ technicalAccuracy: score, clarity: score, relevance: score, references: score, overall: score }),
-  recommendation: z.enum(["accept", "minor_revision", "major_revision", "reject"], { error: "Choose a recommendation" }),
+  recommendation: z.enum(["accept", "minor_revision", "major_revision", "reject"], { error: "Choose a decision" }),
   comments: z.string().trim().min(50, "Please write at least 50 characters of feedback").max(10000),
 });
 
@@ -70,7 +70,7 @@ function ScoreInput({ name, label, value, onChange, error }: { name: string; lab
 }
 
 const RECOMMENDATIONS = [
-  { value: "accept", label: "Accept" },
+  { value: "accept", label: "Approve" },
   { value: "minor_revision", label: "Minor revision" },
   { value: "major_revision", label: "Major revision" },
   { value: "reject", label: "Reject" },
@@ -102,8 +102,8 @@ export function ReviewForm({ assignment, onDone }: { assignment: ReviewerAssignm
 
   const submit = handleSubmit(async (values) => {
     try {
-      await api.post(`/reviewer/assignments/${assignment.id}/review`, values);
-      toast.success("Review submitted to the editors");
+      const { data } = await api.post<{ data: { articleApproved: boolean } }>(`/reviewer/assignments/${assignment.id}/review`, values);
+      toast.success(data.articleApproved ? "Article approved. An editor can now publish it." : "Review submitted to the editors");
       onDone();
     } catch (error) {
       toast.error(errorMessage(error));
@@ -129,7 +129,7 @@ export function ReviewForm({ assignment, onDone }: { assignment: ReviewerAssignm
         <Textarea id="comments" rows={8} placeholder="Provide detailed feedback, suggestions, or corrections..." {...register("comments")} />
       </Field>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Final recommendation</legend>
+        <legend className="mb-2 text-sm font-medium">Your decision</legend>
         <div className="flex flex-wrap gap-2">
           {RECOMMENDATIONS.map((option) => (
             <label
@@ -149,7 +149,7 @@ export function ReviewForm({ assignment, onDone }: { assignment: ReviewerAssignm
         {formState.errors.recommendation?.message ? (
           <p role="alert" className="text-sm text-destructive">{formState.errors.recommendation.message}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">Advisory. The editor makes the final decision.</p>
+          <p className="text-sm text-muted-foreground">Approve makes the article ready for an editor to publish, once every assigned reviewer has approved. For anything else, the editor decides what happens next.</p>
         )}
       </fieldset>
       <div className="flex flex-wrap gap-3">

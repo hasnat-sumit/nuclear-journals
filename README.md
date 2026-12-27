@@ -2,7 +2,7 @@
 
 An editorial publishing platform for nuclear science, nuclear engineering, nuclear energy, radiation protection and nuclear safety.
 
-Qualified writers submit articles, reviewers evaluate them in confidence, and editors make every publication decision. Anyone can read published articles without an account.
+Qualified writers submit articles, reviewers evaluate and approve them in confidence, and editors publish them. Editors can also review and approve articles directly. Anyone can read published articles without an account.
 
 This is an editorial publication, not a formal academic peer-reviewed journal.
 

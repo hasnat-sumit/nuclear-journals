@@ -22,11 +22,11 @@ export default function ReviewerGuidelinesPage() {
         Accept or decline each invitation. Please decline if you have a conflict of interest. Your reason is seen only by the editors, and the writer is never told.
       </p>
       <p>
-        Score technical accuracy, clarity, relevance, references and overall quality from 1 to 5, then give constructive written feedback and a recommendation: accept, minor revision, major revision or reject.
+        Score technical accuracy, clarity, relevance, references and overall quality from 1 to 5, then give constructive written feedback and your decision: approve, minor revision, major revision or reject. If you approve, the article is ready to publish once every other assigned reviewer has also approved. In all other cases an editor decides the outcome.
       </p>
       <h2>Confidentiality</h2>
       <p>
-        Treat every assigned article as confidential. Your recommendation goes to the editor, who decides the outcome and what feedback to release. Your name appears publicly only if you opt in to public recognition, and only on published articles you reviewed.
+        Treat every assigned article as confidential. Your comments go to the editors, who decide what feedback to release. Your name appears publicly only if you opt in to public recognition, and only on published articles you reviewed.
       </p>
     </StaticPage>
   );

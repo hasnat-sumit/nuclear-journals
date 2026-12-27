@@ -33,3 +33,9 @@ export function initials(name: string) {
   const letters = words.length > 1 ? [words[0]![0], words.at(-1)![0]] : [words[0]?.[0]];
   return letters.join("").toUpperCase() || "?";
 }
+
+// Reviewers approve articles, although the stored value is "accept".
+export function recommendationLabel(value: string | null) {
+  if (value === "accept") return "Approve";
+  return humanize(value ?? "none");
+}

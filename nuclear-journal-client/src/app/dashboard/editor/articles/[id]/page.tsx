@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { api, errorMessage } from "@/lib/client-api";
-import { formatDate, humanize } from "@/lib/format";
+import { formatDate, humanize, recommendationLabel } from "@/lib/format";
 import type { ArticleStatus, EditorArticleDetail } from "@/lib/types";
 
 const CAN_ASSIGN: ArticleStatus[] = ["submitted", "resubmitted", "editorial_screening", "under_review"];
@@ -176,7 +176,7 @@ export default function EditorArticlePage() {
             {detail.reviews.map((review) => (
               <article key={review._id} className="rounded-lg border bg-card p-5">
                 <p className="font-medium">{review.reviewer?.name} · Round {review.reviewRound} · {formatDate(review.submittedAt)}</p>
-                <p className="mt-1 text-sm">Recommendation: <strong>{humanize(review.recommendation)}</strong></p>
+                <p className="mt-1 text-sm">Recommendation: <strong>{recommendationLabel(review.recommendation)}</strong></p>
                 <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {Object.entries(review.criteria).map(([key, value]) => (
                     <div key={key} className="flex gap-1"><dt>{CRITERIA_LABELS[key] ?? key}:</dt><dd>{value}/5</dd></div>

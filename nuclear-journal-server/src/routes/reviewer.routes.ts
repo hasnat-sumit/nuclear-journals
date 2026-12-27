@@ -10,7 +10,7 @@ import { ReviewerProfile } from "../models/reviewer-profile.model.js";
 import { markOverdueAssignments, returnToQueueIfUnassigned } from "../services/assignments.js";
 import { notifyEditors } from "../services/notifications.js";
 import { toReviewerArticle } from "../services/serializers.js";
-import { logAction } from "../services/workflow.js";
+import { approveIfReviewersAgree, logAction } from "../services/workflow.js";
 
 export const reviewerRouter = Router();
 reviewerRouter.use(requireRole("reviewer"));
@@ -172,6 +172,10 @@ reviewerRouter.post("/assignments/:id/accept", async (req, res) => {
   res.json({ data: { status: assignment.status } });
 });
 
+function notifyReadyToPublish(article: { _id: unknown; title: string }) {
+  return notifyEditors(`"${article.title}" was approved in review and is ready to publish.`, `/dashboard/editor/articles/${String(article._id)}`);
+}
+
 const declineSchema = z.object({
   reason: z.string().trim().min(5, "Please give a short reason").max(1000),
   conflictOfInterest: z.boolean().optional(),
@@ -197,6 +201,8 @@ reviewerRouter.post("/assignments/:id/decline", async (req, res) => {
     await returnToQueueIfUnassigned(article._id, article.reviewRound);
     // CONFIDENTIALITY: editors are told about declines. The writer is not.
     await notifyEditors(`A reviewer declined "${article.title}".`, `/dashboard/editor/articles/${String(article._id)}`);
+    // The other reviewers may all have approved already and only been waiting for this one.
+    if (await approveIfReviewersAgree(article._id)) await notifyReadyToPublish(article);
   }
   await logAction({
     actor: user.id,
@@ -287,6 +293,11 @@ reviewerRouter.post("/assignments/:id/review", async (req, res) => {
     details: { assignmentId: String(assignment._id), recommendation: body.recommendation },
   });
   const article = await Article.findById(assignment.article).select("title").lean();
-  await notifyEditors(`A review was submitted for "${article?.title ?? "an article"}".`, `/dashboard/editor/articles/${String(assignment.article)}`);
-  res.json({ data: { status: assignment.status } });
+  const articleApproved = await approveIfReviewersAgree(assignment.article);
+  if (articleApproved && article) {
+    await notifyReadyToPublish(article);
+  } else {
+    await notifyEditors(`A review was submitted for "${article?.title ?? "an article"}".`, `/dashboard/editor/articles/${String(assignment.article)}`);
+  }
+  res.json({ data: { status: assignment.status, articleApproved } });
 });

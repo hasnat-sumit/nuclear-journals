@@ -155,7 +155,11 @@ describe("writer confidentiality", () => {
         comments: "A well-argued article that is ready for readers, with clear explanations throughout.",
       })
       .expect(200);
-    await editor.post(`/api/v1/admin/articles/${articleId}/approve`).send({}).expect(200);
+
+    // The reviewer's approval looks like any other editorial decision to the writer.
+    expect((await writer.get(`/api/v1/writer/articles/${articleId}`)).body.data.status).toBe("approved");
+    expectNoLeak(await everythingWriterCanRead(writer, articleId), ["Secret Reviewer Name", reviewerEmail, reviewerId]);
+
     await editor.post(`/api/v1/admin/articles/${articleId}/publish`).send({}).expect(200);
 
     const slug = (await Article.findById(articleId).lean())!.slug;
