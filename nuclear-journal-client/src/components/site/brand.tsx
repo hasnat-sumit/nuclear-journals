@@ -10,10 +10,10 @@ export function Logo({ inverted = false, className }: { inverted?: boolean; clas
         src={inverted ? "/nuclear-journal-neon-logo.png" : "/nuclear-journal-logo.png"}
         alt="Nuclear Journal"
         width={1536}
-        height={1024}
+        height={inverted ? 1024 : 622}
         sizes="150px"
         preload={!inverted}
-        className={cn("h-16 w-30 object-cover object-center", inverted && "mix-blend-screen")}
+        className={inverted ? "h-16 w-30 object-cover object-center mix-blend-screen" : "h-12 w-auto sm:h-14"}
       />
     </Link>
   );
