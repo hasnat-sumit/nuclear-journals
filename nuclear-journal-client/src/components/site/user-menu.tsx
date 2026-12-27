@@ -38,7 +38,7 @@ export function UserMenu() {
           href="/sign-up"
           className={cn(buttonVariants({ variant: "outline", size: "lg" }), "border-primary px-4 text-primary hover:bg-primary hover:text-primary-foreground")}
         >
-          Apply
+          Sign up
         </Link>
       </div>
     );

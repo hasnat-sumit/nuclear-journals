@@ -178,7 +178,7 @@ function EmailSignInForm() {
       </Button>
       <div className="flex justify-between text-sm">
         <Link href="/forgot-password" className="text-primary underline underline-offset-4">Forgot password?</Link>
-        <Link href="/sign-up" className="text-primary underline underline-offset-4">Create an account</Link>
+        <Link href="/sign-up" className="text-primary underline underline-offset-4">Sign up</Link>
       </div>
     </form>
   );
@@ -268,7 +268,7 @@ export function SignUpForm() {
         </Field>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={formState.isSubmitting}>
-          {formState.isSubmitting ? "Creating account" : "Create account"}
+          {formState.isSubmitting ? "Signing up" : "Sign up"}
         </Button>
       </form>
       <Divider>or</Divider>

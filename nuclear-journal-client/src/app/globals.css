@@ -115,6 +115,53 @@
   }
 }
 
+/* The atom on the sign-in and sign-up pages. */
+.atom-electron {
+  /* The same ellipse as the drawn orbit: centre 200,200 and radii 175,62. */
+  offset-path: path("M 25 200 A 175 62 0 1 1 375 200 A 175 62 0 1 1 25 200 Z");
+  offset-rotate: 0deg;
+  offset-distance: var(--start);
+}
+.atom-wave {
+  opacity: 0;
+}
+.atom-wave,
+.atom-nucleus {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atom-electron {
+    animation: atom-orbit linear infinite;
+  }
+  .atom-wave {
+    animation: atom-wave 4s ease-out infinite;
+  }
+  .atom-nucleus {
+    animation: atom-pulse 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes atom-orbit {
+  to {
+    offset-distance: calc(var(--start) + 100%);
+  }
+}
+@keyframes atom-wave {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(5);
+  }
+}
+@keyframes atom-pulse {
+  to {
+    transform: scale(1.12);
+  }
+}
+
 /* Long-form reading: article bodies and the rich-text editor share these styles. */
 .article-body {
   font-size: 1.0625rem;
