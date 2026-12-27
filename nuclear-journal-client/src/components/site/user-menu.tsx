@@ -32,7 +32,7 @@ export function UserMenu() {
     return (
       <div className="flex items-center gap-2">
         <Link href="/sign-in" className={cn(buttonVariants({ size: "lg" }), "px-4")}>
-          Log in
+          Sign in
         </Link>
         <Link
           href="/sign-up"

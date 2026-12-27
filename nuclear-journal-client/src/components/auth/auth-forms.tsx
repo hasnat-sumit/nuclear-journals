@@ -136,10 +136,13 @@ function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type">) {
 
 export function SignInForm() {
   return (
-    <div className="flex flex-col gap-4">
-      <GoogleSignIn />
-      <Divider>or use your email</Divider>
+    <div className="flex flex-col gap-5">
       <EmailSignInForm />
+      <Divider>or</Divider>
+      <GoogleSignIn />
+      <p className="text-center text-sm text-muted-foreground">
+        New here? <Link href="/sign-up" className="font-semibold text-primary underline underline-offset-4">Sign up</Link>
+      </p>
     </div>
   );
 }
@@ -172,14 +175,11 @@ function EmailSignInForm() {
       <Field label="Password" htmlFor="password" error={formState.errors.password?.message}>
         <Input id="password" type="password" autoComplete="current-password" {...register("password")} />
       </Field>
+      <Link href="/forgot-password" className="-mt-1 self-end text-sm text-primary underline underline-offset-4">Forgot password?</Link>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={formState.isSubmitting}>
         {formState.isSubmitting ? "Signing in" : "Sign in"}
       </Button>
-      <div className="flex justify-between text-sm">
-        <Link href="/forgot-password" className="text-primary underline underline-offset-4">Forgot password?</Link>
-        <Link href="/sign-up" className="text-primary underline underline-offset-4">Sign up</Link>
-      </div>
     </form>
   );
 }
@@ -234,7 +234,7 @@ export function SignUpForm() {
           {JOIN_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-center justify-center rounded-lg border bg-card px-3 py-4 font-medium transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
+              className="flex cursor-pointer items-center justify-center rounded-lg border bg-card px-3 py-2.5 font-medium transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
             >
               <input
                 type="radio"
