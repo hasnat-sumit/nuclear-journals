@@ -31,21 +31,22 @@ function AtomAnimation() {
   );
 }
 
-// Form on one half, animation and a short message on the other. Phones show the form first.
+// Animation and a short message on the left, form on the right. Phones show the form first.
+// The form darkens the soft greys used elsewhere, so its small text and boxes are easy to see.
 export function AuthSplit({ title, messageTitle, message, children }: { title: string; messageTitle: string; message: string; children: ReactNode }) {
   return (
     <div className="-mb-20 grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-2">
-      <div className="flex items-center justify-center px-4 py-12 sm:px-6">
+      <div className="flex items-center justify-center bg-card px-4 py-12 [--input:#858d96] [--muted-foreground:#3f4853] sm:px-6 lg:order-last">
         <div className="flex w-full max-w-md flex-col gap-6">
           <h1 className="text-3xl font-semibold">{title}</h1>
           {children}
         </div>
       </div>
-      <div className="flex flex-col items-center justify-center gap-8 border-b border-white/10 bg-linear-to-br from-brand-teal-strong to-primary px-6 py-12 text-center text-white">
+      <div className="flex flex-col items-center justify-center gap-8 border-b border-white/10 bg-primary px-6 py-12 text-center text-white">
         <AtomAnimation />
         <div className="max-w-sm animate-in duration-700 fade-in slide-in-from-bottom-4 motion-reduce:animate-none">
-          <h2 className="text-3xl font-semibold text-white">{messageTitle}</h2>
-          <p className="mt-3 leading-7 text-white/85">{message}</p>
+          <h2 className="text-4xl font-semibold text-white">{messageTitle}</h2>
+          <p className="mt-3 text-lg leading-8 text-white">{message}</p>
         </div>
       </div>
     </div>
