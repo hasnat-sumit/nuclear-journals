@@ -10,20 +10,60 @@ import { AuthorProfile, Avatar } from "@/components/site/author-profile";
 import { getPublicData } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { withTableOfContents } from "@/lib/toc";
-import type { ArticleDetail } from "@/lib/types";
+import { LANGUAGE_NAMES } from "@/lib/languages";
+import type { ArticleDetail, Language } from "@/lib/types";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-const getArticle = (slug: string) => getPublicData<ArticleDetail>(`/articles/${encodeURIComponent(slug)}`);
+async function getArticle({ params, searchParams }: Props) {
+  const [{ slug }, { lang }] = await Promise.all([params, searchParams]);
+  const query = lang === "en" || lang === "bn" ? `?lang=${lang}` : "";
+  return getPublicData<ArticleDetail>(`/articles/${encodeURIComponent(slug)}${query}`);
+}
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const article = await getArticle(slug);
+// The original language keeps the plain address, so existing links stay valid.
+function languageHref(article: ArticleDetail, language: Language) {
+  const path = `/articles/${article.slug}`;
+  return language === article.languages[0] ? path : `${path}?lang=${language}`;
+}
+
+function LanguageSwitch({ article }: { article: ArticleDetail }) {
+  if (article.languages.length < 2) return null;
+  return (
+    <nav aria-label="Article language" className="flex gap-2 text-sm">
+      {article.languages.map((language) => (
+        <Link
+          key={language}
+          href={languageHref(article, language)}
+          lang={language}
+          hrefLang={language}
+          aria-current={language === article.language ? "page" : undefined}
+          className="rounded-full border bg-card px-3 py-1 hover:border-brand-teal aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+        >
+          {LANGUAGE_NAMES[language]}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const article = await getArticle(props);
   if (!article) return { title: "Article not found" };
   return {
     title: article.title,
     description: article.excerpt,
-    alternates: { canonical: `/articles/${article.slug}` },
+    alternates: {
+      canonical: languageHref(article, article.language),
+      // Tells search engines these are the same article in two languages.
+      languages:
+        article.languages.length > 1
+          ? Object.fromEntries(article.languages.map((language) => [language, languageHref(article, language)]))
+          : undefined,
+    },
     openGraph: {
       type: "article",
       title: article.title,
@@ -80,9 +120,8 @@ function Byline({ article }: { article: ArticleDetail }) {
   );
 }
 
-async function ArticleContent({ params }: Props) {
-  const { slug } = await params;
-  const article = await getArticle(slug);
+async function ArticleContent(props: Props) {
+  const article = await getArticle(props);
   if (!article) notFound();
 
   const { html, toc } = withTableOfContents(article.contentHtml);
@@ -90,6 +129,7 @@ async function ArticleContent({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
+    inLanguage: article.language,
     description: article.excerpt,
     datePublished: article.publishedAt,
     author: article.author ? { "@type": "Person", name: article.author.name } : undefined,
@@ -120,8 +160,9 @@ async function ArticleContent({ params }: Props) {
           </ol>
         </nav>
         {article.category ? <CategoryPill category={article.category} /> : null}
-        <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{article.title}</h1>
-        <p className="text-lg leading-8 text-muted-foreground sm:text-xl">{article.excerpt}</p>
+        <LanguageSwitch article={article} />
+        <h1 lang={article.language} className="text-4xl leading-tight font-bold sm:text-5xl">{article.title}</h1>
+        <p lang={article.language} className="text-lg leading-8 text-muted-foreground sm:text-xl">{article.excerpt}</p>
         <Byline article={article} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3">
           <p className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
@@ -146,7 +187,7 @@ async function ArticleContent({ params }: Props) {
           <ArticleImage article={article} className="aspect-16/9 rounded-xl" sizes="(min-width: 1024px) 800px, 100vw" priority />
 
           {/* Sanitized by an allowlist on the server before it is ever stored. */}
-          <div className="article-body max-w-3xl" dangerouslySetInnerHTML={{ __html: html }} />
+          <div lang={article.language} className="article-body max-w-3xl" dangerouslySetInnerHTML={{ __html: html }} />
 
           {article.tags.length > 0 ? (
             <ul aria-label="Tags" className="flex flex-wrap gap-2">
@@ -216,11 +257,11 @@ async function ArticleContent({ params }: Props) {
   );
 }
 
-export default function ArticlePage({ params }: Props) {
+export default function ArticlePage(props: Props) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <Suspense fallback={<div className="max-w-3xl"><LoadingSkeleton rows={6} /></div>}>
-        <ArticleContent params={params} />
+        <ArticleContent {...props} />
       </Suspense>
     </div>
   );

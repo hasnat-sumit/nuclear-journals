@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -77,7 +78,9 @@ const HOME_BY_ROLE = {
   editor: "/dashboard/editor",
 } as const;
 
-export default function DashboardHome() {
+function DashboardHomeInner() {
+  // Set by the choice made at sign-up.
+  const join = useSearchParams().get("join");
   const { me } = useMe();
   const router = useRouter();
   const home = me.role === "reader" ? null : HOME_BY_ROLE[me.role];
@@ -90,23 +93,42 @@ export default function DashboardHome() {
 
   const hasPending = me.writerApplication?.status === "pending" || me.reviewerApplication?.status === "pending";
 
+  const chosen = !hasPending && (join === "writer" || join === "reviewer") ? join : null;
+
   return (
     <>
-      <PageTitle title={`Welcome, ${me.name}`} description="Save articles to read later, or apply to contribute." />
+      <PageTitle
+        title={`Welcome, ${me.name}`}
+        description={chosen ? `One more step to become a ${chosen}: tell the editors about yourself.` : "Save articles to read later, or apply to contribute."}
+      />
       <div className="grid gap-6 lg:grid-cols-2">
-        <ApplicationCard
+        {chosen === "reviewer" ? null : <ApplicationCard
           type="writer"
           application={me.writerApplication}
           blocked={hasPending}
           description="Write technical and educational articles. An editor reviews each application."
-        />
-        <ApplicationCard
+        />}
+        {chosen === "writer" ? null : <ApplicationCard
           type="reviewer"
           application={me.reviewerApplication}
           blocked={hasPending}
           description="Evaluate submissions in your area of expertise. An editor reviews each application."
-        />
+        />}
       </div>
+      {chosen ? (
+        <p className="mt-6 text-sm">
+          <Link href="/dashboard" className="text-primary underline underline-offset-4">See all options</Link>
+        </p>
+      ) : null}
     </>
+  );
+}
+
+export default function DashboardHome() {
+  // Reading the address needs a Suspense boundary.
+  return (
+    <Suspense>
+      <DashboardHomeInner />
+    </Suspense>
   );
 }

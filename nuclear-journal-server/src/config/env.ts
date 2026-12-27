@@ -43,6 +43,9 @@ export const envSchema = z
     // Empty strings count as unset, so blank lines in .env are fine.
     GOOGLE_CLIENT_ID: z.string().trim().optional().transform((value) => value || undefined),
     GOOGLE_CLIENT_SECRET: z.string().trim().optional().transform((value) => value || undefined),
+    // Translation and the AI assistant are off until a key is set.
+    GEMINI_API_KEY: z.string().trim().optional().transform((value) => value || undefined),
+    GEMINI_MODEL: z.string().trim().optional().transform((value) => value || "gemini-3.8-flash"),
   })
   .superRefine((value, ctx) => {
     if (Boolean(value.GOOGLE_CLIENT_ID) !== Boolean(value.GOOGLE_CLIENT_SECRET)) {

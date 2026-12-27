@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { authClient } from "@/lib/auth-client";
 import { api, errorMessage } from "@/lib/client-api";
@@ -197,6 +198,8 @@ export function CommentsSection({ slug }: { slug: string }) {
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [content, setContent] = useState("");
+  const [name, setName] = useState("");
+  const [website, setWebsite] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -210,7 +213,7 @@ export function CommentsSection({ slug }: { slug: string }) {
     event.preventDefault();
     setSaving(true);
     try {
-      await api.post(`/articles/${slug}/comments`, { content });
+      await api.post(`/articles/${slug}/comments`, session ? { content } : { content, name, website });
       setContent("");
       toast.success("Thanks. Your comment will appear after moderation.");
     } catch (error) {
@@ -223,8 +226,16 @@ export function CommentsSection({ slug }: { slug: string }) {
   return (
     <section aria-labelledby="comments-heading" className="flex flex-col gap-5">
       <h2 id="comments-heading" className="text-2xl font-semibold">Comments</h2>
-      {session ? (
-        <form onSubmit={submit} className="flex flex-col gap-2">
+      <form onSubmit={submit} className="flex flex-col gap-2">
+          {session ? null : (
+            <>
+              <Input aria-label="Your name" placeholder="Your name" autoComplete="name" value={name} required minLength={2} maxLength={60} onChange={(event) => setName(event.target.value)} />
+              {/* Hidden from people. Automated form-fillers complete it, and their comments are dropped. */}
+              <div aria-hidden="true" className="hidden">
+                <input name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+              </div>
+            </>
+          )}
           <Textarea
             aria-label="Your comment"
             placeholder="Add a thoughtful comment"
@@ -237,19 +248,17 @@ export function CommentsSection({ slug }: { slug: string }) {
           <div>
             <Button type="submit" disabled={saving}>{saving ? "Sending" : "Post comment"}</Button>
           </div>
-        </form>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          <Link href="/sign-in" className="text-primary underline underline-offset-4">Sign in</Link> to join the discussion.
-        </p>
-      )}
+          <p className="text-xs text-muted-foreground">
+            {session ? "" : "No account needed. "}Comments appear after an editor approves them.
+          </p>
+      </form>
       {failed ? <p role="alert" className="text-sm text-muted-foreground">Comments could not be loaded.</p> : null}
       {comments?.length === 0 ? <p className="text-sm text-muted-foreground">No comments yet.</p> : null}
       <ul className="flex flex-col gap-4">
         {comments?.map((comment) => (
           <li key={comment.id} className="border-t pt-4">
             <p className="text-sm font-medium text-foreground">
-              {comment.author} <span className="font-normal text-muted-foreground">· {formatDate(comment.createdAt)}</span>
+              {comment.author} <span className="font-normal text-muted-foreground">{comment.isGuest ? "(guest) " : ""}· {formatDate(comment.createdAt)}</span>
             </p>
             <p className="mt-1 leading-7 whitespace-pre-wrap">{comment.content}</p>
           </li>

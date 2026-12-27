@@ -7,6 +7,7 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { PageTitle, RoleGuard } from "@/components/dashboard/dashboard-shell";
 import { ErrorState, LoadingSkeleton } from "@/components/feedback-states";
 import { StatusBadge } from "@/components/status-badge";
+import { TranslationPreview } from "@/components/translation-preview";
 import { Button } from "@/components/ui/button";
 import { ArticleForm } from "@/components/writer/article-form";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -100,6 +101,7 @@ export default function WriterArticlePage() {
               <div className="article-body" dangerouslySetInnerHTML={{ __html: current.contentHtml }} />
             </section>
           )}
+          {editable ? null : <TranslationPreview originalLanguage={current.originalLanguage} translation={current.translation} />}
 
           {revisions.data && revisions.data.data.length > 0 ? (
             <section aria-labelledby="revisions-heading" className="flex flex-col gap-3">

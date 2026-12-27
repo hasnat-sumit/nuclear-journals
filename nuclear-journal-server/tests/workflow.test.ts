@@ -313,7 +313,6 @@ describe("engagement safeguards", () => {
   });
 
   it("holds comments for moderation", async () => {
-    await request(testApp).post(`/api/v1/articles/${slug}/comments`).send({ content: "Anonymous" }).expect(401);
     await reader.post(`/api/v1/articles/${slug}/comments`).send({ content: "A useful explanation, thank you." }).expect(201);
 
     const before = await request(testApp).get(`/api/v1/articles/${slug}/comments`);
@@ -325,6 +324,26 @@ describe("engagement safeguards", () => {
     const after = await request(testApp).get(`/api/v1/articles/${slug}/comments`);
     expect(after.body.data[0].content).toBe("A useful explanation, thank you.");
     expect(JSON.stringify(after.body)).not.toContain("@example.com");
+  });
+
+  it("lets visitors comment with a name, still held for moderation", async () => {
+    const path = `/api/v1/articles/${slug}/comments`;
+    await request(testApp).post(path).send({ content: "No name given" }).expect(400);
+    await request(testApp).post(path).send({ name: "Bot", content: "Buy now", website: "https://spam.example" }).expect(201);
+    await request(testApp).post(path).send({ name: "Rahim", content: "Clear and helpful." }).expect(201);
+    // A signed-in user cannot post under another name.
+    await reader.post(path).send({ name: "Someone Else", content: "Signed-in comment" }).expect(201);
+
+    const { body } = await editor.get("/api/v1/admin/comments");
+    const pending = body.data as { _id: string; content: string; guestName?: string; user?: { name: string } }[];
+    expect(pending.map((row) => row.content).sort()).toEqual(["Clear and helpful.", "Signed-in comment"]);
+    expect(pending.find((row) => row.content === "Signed-in comment")?.guestName).toBeUndefined();
+
+    const guest = pending.find((row) => row.guestName === "Rahim")!;
+    expect((await request(testApp).get(path)).body.data.map((row: { author: string }) => row.author)).not.toContain("Rahim");
+    await editor.patch(`/api/v1/admin/comments/${guest._id}`).send({ status: "approved" }).expect(200);
+    const shown = (await request(testApp).get(path)).body.data.find((row: { author: string }) => row.author === "Rahim");
+    expect(shown).toMatchObject({ content: "Clear and helpful.", isGuest: true });
   });
 
   it("prevents self-rating and duplicate ratings", async () => {

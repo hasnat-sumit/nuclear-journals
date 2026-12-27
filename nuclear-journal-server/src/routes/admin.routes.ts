@@ -4,7 +4,7 @@ import { ACTIVE_ASSIGNMENT_STATUSES, APPLICATION_TYPES, ARTICLE_STATUSES, ASSIGN
 import { AppError, notFoundError, objectId, paginated, paginationSchema, parse, slugSchema, toSlug } from "../lib/http.js";
 import { currentUser, requireRole } from "../middleware/auth.js";
 import { ArticleFeedback } from "../models/article-feedback.model.js";
-import { Article } from "../models/article.model.js";
+import { Article, type ArticleDocument } from "../models/article.model.js";
 import { ArticleRevision } from "../models/article-revision.model.js";
 import { Category } from "../models/category.model.js";
 import { EditorialLog } from "../models/editorial-log.model.js";
@@ -13,8 +13,10 @@ import { ReviewAssignment } from "../models/review-assignment.model.js";
 import { Review } from "../models/review.model.js";
 import { ReviewerProfile } from "../models/reviewer-profile.model.js";
 import { User } from "../models/user.model.js";
+import { articleBodySchema, contentProblems, snapshot, toArticleFields } from "../services/article-content.js";
 import { assignAutomatically, assignManually, evaluateReviewers, isAvailable, markOverdueAssignments } from "../services/assignments.js";
 import { notify } from "../services/notifications.js";
+import { toWriterArticle } from "../services/serializers.js";
 import { applyEditorialDecision, logAction, transitionArticle } from "../services/workflow.js";
 
 export const adminRouter = Router();
@@ -179,6 +181,74 @@ adminRouter.get("/articles/:id", async (req, res) => {
   ]);
   if (!article) throw notFoundError("Article");
   res.json({ data: { article, assignments, reviews, feedback, logs, revisions } });
+});
+
+async function findPublishedArticle(id: string) {
+  const article = await Article.findById(id).select("+plainText").populate("category", "name slug").lean<ArticleDocument>();
+  if (!article) throw notFoundError("Article");
+  if (article.status !== "published") {
+    throw new AppError(409, "NOT_EDITABLE", "Only published articles can be corrected.");
+  }
+  return article;
+}
+
+// The same shape the writer's form uses, so both can share it.
+adminRouter.get("/articles/:id/content", async (req, res) => {
+  res.json({ data: toWriterArticle(await findPublishedArticle(parse(objectId, req.params.id))) });
+});
+
+// The web address stays fixed so existing links keep working, and the declarations
+// belong to the writer, so neither can be changed here.
+const correctionSchema = articleBodySchema
+  .omit({ slug: true, declarations: true, originalLanguage: true })
+  .partial()
+  .extend({
+    // The version the editor opened, so two editors cannot overwrite each other.
+    version: z.number().int().min(0),
+    changeSummary: z.string().trim().min(5, "Please describe the correction").max(1000),
+  });
+
+adminRouter.patch("/articles/:id", async (req, res) => {
+  const id = parse(objectId, req.params.id);
+  const editor = currentUser(req);
+  const { version, changeSummary, ...body } = parse(correctionSchema, req.body);
+  const current = await findPublishedArticle(id);
+
+  // An unchanged category is allowed even if it has been deactivated since.
+  const currentCategory = current.category as unknown as { _id: unknown } | null | undefined;
+  if (body.categoryId && body.categoryId === String(currentCategory?._id)) delete body.categoryId;
+
+  const fields = await toArticleFields(body);
+  const problems = contentProblems({ ...current, ...fields });
+  if (problems.length > 0) {
+    throw new AppError(422, "NOT_READY", "A published article must stay complete.", problems);
+  }
+
+  // Older or seeded articles may have no stored copy of the text about to be replaced.
+  if (!(await ArticleRevision.exists({ article: id, version: current.version }))) {
+    await snapshot(current, String(current.author), current.version, "Original published version");
+  }
+
+  const updated = await Article.findOneAndUpdate(
+    { _id: id, status: "published", version },
+    { $set: fields, $inc: { version: 1 } },
+    { returnDocument: "after", runValidators: true },
+  )
+    .populate("category", "name slug")
+    .lean<ArticleDocument>();
+  if (!updated) {
+    throw new AppError(409, "EDIT_CONFLICT", "This article changed after you opened it. Reload the page and try again.");
+  }
+
+  await snapshot(updated, editor.id, updated.version, changeSummary);
+  await logAction({
+    actor: editor.id,
+    article: id,
+    action: "correct_published_article",
+    details: { version: updated.version, changeSummary },
+  });
+  await notify(updated.author, `The editorial team corrected "${updated.title}".`, `/dashboard/writer/articles/${id}`);
+  res.json({ data: toWriterArticle(updated) });
 });
 
 adminRouter.post("/articles/:id/start-screening", async (req, res) => {

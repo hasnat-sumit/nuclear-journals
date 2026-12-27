@@ -12,8 +12,8 @@ export default function ReviewerGuidelinesPage() {
     <StaticPage title="Reviewer Guidelines" intro="Reviewers help keep what we publish accurate and useful.">
       <h2>How to become a reviewer</h2>
       <ol>
-        <li><Link href="/sign-up">Create an account</Link> and verify your email.</li>
-        <li>Apply as a reviewer from your dashboard.</li>
+        <li><Link href="/sign-up">Create an account</Link>, choose Reviewer, and verify your email.</li>
+        <li>Send your reviewer application.</li>
         <li>Once approved, set your expertise and proficiency, topics to exclude, and workload.</li>
         <li>Turn on availability when you are ready. You will not be invited until you do.</li>
       </ol>
@@ -24,9 +24,10 @@ export default function ReviewerGuidelinesPage() {
       <p>
         Score technical accuracy, clarity, relevance, references and overall quality from 1 to 5, then give constructive written feedback and your decision: approve, minor revision, major revision or reject. If you approve, the article is ready to publish once every other assigned reviewer has also approved. In all other cases an editor decides the outcome.
       </p>
+      <p>If an article has an English and a Bangla version, your decision covers both. Tell the editors in your comments if you could check only one.</p>
       <h2>Confidentiality</h2>
       <p>
-        Treat every assigned article as confidential. Your comments go to the editors, who decide what feedback to release. Your name appears publicly only if you opt in to public recognition, and only on published articles you reviewed.
+        Treat every assigned article as confidential, and do not paste it into AI tools. Your comments go to the editors, who decide what feedback to release. Your name appears publicly only if you opt in to public recognition, and only on published articles you reviewed.
       </p>
     </StaticPage>
   );

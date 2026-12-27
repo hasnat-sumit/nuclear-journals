@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ensureSearchIndex } from "../models/article.model.js";
 import { env } from "./env.js";
 
 mongoose.set("strictQuery", true);
@@ -6,6 +7,7 @@ mongoose.set("strictQuery", true);
 export async function connectDatabase(uri: string = env.MONGODB_URI) {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   await ensureAuthIndexes();
+  await ensureSearchIndex();
 }
 
 export async function disconnectDatabase() {

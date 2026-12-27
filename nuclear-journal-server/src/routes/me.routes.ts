@@ -4,7 +4,7 @@ import { APPLICATION_TYPES, CONTRIBUTOR_ROLES, SOCIAL_PLATFORMS, type Applicatio
 import { AppError, notFoundError, objectId, paginated, paginationSchema, parse } from "../lib/http.js";
 import { deleteImage, receiveImage, requireImageFile, uploadImage } from "../lib/images.js";
 import { currentUser, requireAuth, requireRole } from "../middleware/auth.js";
-import { Article } from "../models/article.model.js";
+import { Article, SUMMARY_FIELDS } from "../models/article.model.js";
 import { Bookmark, Notification, Rating } from "../models/engagement.models.js";
 import { User } from "../models/user.model.js";
 import { notifyEditors } from "../services/notifications.js";
@@ -157,7 +157,7 @@ meRouter.get("/bookmarks", async (req, res) => {
       .limit(limit)
       .populate({
         path: "article",
-        select: "-content -plainText",
+        select: SUMMARY_FIELDS,
         populate: [
           { path: "category", select: "name slug" },
           { path: "author", select: "name image bio" },

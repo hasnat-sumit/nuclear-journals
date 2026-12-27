@@ -15,12 +15,12 @@ export default function HowToPublishPage() {
     >
       <h2>1. Become an approved writer</h2>
       <p>
-        <Link href="/sign-up">Create an account</Link>, verify your email, and apply as a writer from your dashboard. An editor reviews your application. You can start a submission after your writer application is approved. See our <Link href="/contributor-guidelines">contributor guidelines</Link> for the writing standards and submission requirements.
+        <Link href="/sign-up">Create an account</Link>, choose Writer, verify your email, and send your application. An editor reviews your application. You can start a submission after your writer application is approved. See our <Link href="/contributor-guidelines">contributor guidelines</Link> for the writing standards and submission requirements.
       </p>
 
       <h2>2. Prepare your article</h2>
       <p>
-        Write for a clear audience and purpose. Support important claims with reliable references, explain technical terms, and submit original work that you have the right to publish. Do not include classified, restricted, proprietary or sensitive operational nuclear facility information.
+        Write in English or Bangla. You can add the other language yourself, or let AI prepare a translation for you to check and edit. Write for a clear audience and purpose. Support important claims with reliable references, explain technical terms, and submit original work that you have the right to publish. Do not include classified, restricted, proprietary or sensitive operational nuclear facility information.
       </p>
 
       <h2>3. Submit for editorial screening</h2>

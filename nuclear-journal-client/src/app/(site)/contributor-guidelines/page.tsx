@@ -12,8 +12,8 @@ export default function ContributorGuidelinesPage() {
     <StaticPage title="Contributor Guidelines" intro="We welcome clear, accurate technical and educational writing.">
       <h2>How to become a writer</h2>
       <ol>
-        <li><Link href="/sign-up">Create an account</Link> and verify your email.</li>
-        <li>Apply as a writer from your dashboard, telling us about your background.</li>
+        <li><Link href="/sign-up">Create an account</Link>, choose Writer, and verify your email.</li>
+        <li>Send your writer application, telling us about your background.</li>
         <li>Start writing once an editor approves your application.</li>
       </ol>
       <h2>What makes a good article</h2>

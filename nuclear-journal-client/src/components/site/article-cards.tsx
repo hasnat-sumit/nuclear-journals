@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArticleArt } from "@/components/site/artwork";
 import { CategoryIcon } from "@/lib/category-icons";
+import { LANGUAGE_NAMES } from "@/lib/languages";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ArticleSummary, Category } from "@/lib/types";
@@ -57,6 +58,13 @@ export function ArticleMeta({ article, showAuthor = true, className }: { article
         <Clock aria-hidden="true" className="size-3.5" />
         {article.readingTime} min read
       </span>
+      {article.languages.includes("bn") ? (
+        <span>
+          {article.languages.map((language, index) => (
+            <span key={language} lang={language}>{index > 0 ? " · " : ""}{LANGUAGE_NAMES[language]}</span>
+          ))}
+        </span>
+      ) : null}
     </p>
   );
 }

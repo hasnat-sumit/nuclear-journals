@@ -9,6 +9,7 @@ import { getAuth } from "./lib/auth.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
 import { adminRouter } from "./routes/admin.routes.js";
+import { aiRouter } from "./routes/ai.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { meRouter } from "./routes/me.routes.js";
 import { publicRouter } from "./routes/public.routes.js";
@@ -85,6 +86,7 @@ export function createApp(options: { rateLimitMax?: number } = {}) {
   app.use(`${API_PREFIX}/writer`, writerRouter);
   app.use(`${API_PREFIX}/reviewer`, reviewerRouter);
   app.use(`${API_PREFIX}/admin`, adminRouter);
+  app.use(`${API_PREFIX}/ai`, aiRouter);
   app.use(`${API_PREFIX}/uploads`, uploadRouter);
 
   app.use(notFound);

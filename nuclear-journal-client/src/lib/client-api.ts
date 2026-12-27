@@ -28,8 +28,10 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
   if (response.status === 204) return undefined as T;
 
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
+  const error = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
+  // Slow AI requests start answering before the outcome is known, so they can report
+  // an error even with a success status. See slow-json.ts in the API.
+  if (!response.ok || error) {
     throw new ApiError(
       response.status,
       error?.code ?? "UNKNOWN",

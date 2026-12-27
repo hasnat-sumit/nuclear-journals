@@ -1,5 +1,5 @@
 import type { Types } from "mongoose";
-import { toWriterStatus, type ArticleStatus } from "../constants.js";
+import { toWriterStatus, type ArticleStatus, type Language } from "../constants.js";
 
 // CONFIDENTIALITY: each function builds a new object from a fixed list of fields.
 // A field added to a model later cannot reach an audience until it is added here.
@@ -10,6 +10,8 @@ interface ArticleSource {
   slug: string;
   excerpt?: string | null;
   content?: { json?: unknown; html?: string } | null;
+  originalLanguage?: Language | null;
+  translation?: { title?: string | null; excerpt?: string | null; content?: { json?: unknown; html?: string | null } | null } | null;
   coverImage?: { url?: string | null; publicId?: string | null; alt?: string | null } | null;
   category?: unknown;
   tags?: string[];
@@ -53,6 +55,16 @@ function toCover(article: ArticleSource) {
     : null;
 }
 
+// Articles saved before translations existed are in English.
+const originalLanguage = (article: ArticleSource): Language => article.originalLanguage ?? "en";
+const otherLanguage = (language: Language): Language => (language === "en" ? "bn" : "en");
+
+function toTranslation(article: ArticleSource) {
+  if (!article.translation) return null;
+  const { title, excerpt, content } = article.translation;
+  return { title: title ?? "", excerpt: excerpt ?? "", contentHtml: content?.html ?? "" };
+}
+
 function toReferences(article: ArticleSource) {
   return (article.references ?? []).map(({ citation, url }) => ({ citation: citation ?? "", url: url ?? null }));
 }
@@ -65,7 +77,10 @@ export function toPublicAuthor(author: unknown) {
 }
 
 export function toPublicArticleSummary(article: ArticleSource) {
+  const original = originalLanguage(article);
   return {
+    // The original first, then the translation if there is one.
+    languages: article.translation ? [original, otherLanguage(original)] : [original],
     id: String(article._id),
     title: article.title,
     slug: article.slug,
@@ -80,10 +95,14 @@ export function toPublicArticleSummary(article: ArticleSource) {
   };
 }
 
-export function toPublicArticle(article: ArticleSource) {
+export function toPublicArticle(article: ArticleSource, requested?: Language) {
+  const original = originalLanguage(article);
+  const translation = requested && requested !== original ? toTranslation(article) : null;
   return {
     ...toPublicArticleSummary(article),
     contentHtml: article.content?.html ?? "",
+    ...translation,
+    language: translation ? otherLanguage(original) : original,
     references: toReferences(article),
     viewCount: article.viewCount ?? 0,
   };
@@ -99,6 +118,10 @@ export function toWriterArticle(article: ArticleSource) {
     excerpt: article.excerpt ?? "",
     contentJson: article.content?.json ?? null,
     contentHtml: article.content?.html ?? "",
+    originalLanguage: originalLanguage(article),
+    translation: article.translation
+      ? { ...toTranslation(article)!, contentJson: article.translation.content?.json ?? null }
+      : null,
     coverImage: article.coverImage?.url
       ? {
           url: article.coverImage.url,
@@ -132,6 +155,8 @@ export function toReviewerArticle(article: ArticleSource) {
     title: article.title,
     excerpt: article.excerpt ?? "",
     contentHtml: article.content?.html ?? "",
+    originalLanguage: originalLanguage(article),
+    translation: toTranslation(article),
     coverImage: toCover(article),
     category: toCategory(article.category),
     tags: article.tags ?? [],

@@ -1,9 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -16,11 +17,19 @@ const emailField = z.email("Enter a valid email address");
 const passwordField = z.string().min(10, "Use at least 10 characters").max(128);
 
 const signInSchema = z.object({ email: emailField, password: z.string().min(1, "Enter your password") });
-const signUpSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name").max(100),
-  email: emailField,
-  password: passwordField,
-});
+const signUpSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your name").max(100),
+    email: emailField,
+    password: passwordField,
+    confirmPassword: z.string().min(1, "Enter your password again"),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "The passwords do not match",
+    // Report a mismatch even while another field is still wrong.
+    when: ({ value }) => Boolean((value as { confirmPassword?: string }).confirmPassword),
+  });
 
 // Error codes Better Auth adds to the URL when it sends someone back from Google.
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -41,20 +50,29 @@ function GoogleIcon() {
   );
 }
 
+type GoogleSignInProps = {
+  welcomeURL?: string;
+  // Return false to stop, for example when a choice is still missing.
+  onBeforeStart?: () => boolean;
+};
+
 // One button for both sign-in and sign-up: Google creates the account on first use.
-function GoogleSignInInner() {
+// `welcomeURL` is where a new account lands; people who already have one go to their dashboard.
+function GoogleSignInInner({ welcomeURL = "/dashboard", onBeforeStart }: GoogleSignInProps) {
   const errorCode = useSearchParams().get("error");
   const [error, setError] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const shownError = error ?? (errorCode ? (GOOGLE_ERRORS[errorCode] ?? "Google sign-in failed. Please try again.") : null);
 
   async function signIn() {
+    if (onBeforeStart && !onBeforeStart()) return;
     setError(null);
     setIsRedirecting(true);
     // On success the browser leaves this page for Google, so there is nothing more to do here.
     const result = await authClient.signIn.social({
       provider: "google",
       callbackURL: "/dashboard",
+      newUserCallbackURL: welcomeURL,
       errorCallbackURL: "/sign-in",
     });
     if (result.error) {
@@ -74,21 +92,45 @@ function GoogleSignInInner() {
         {isRedirecting ? "Opening Google" : "Continue with Google"}
       </Button>
       {shownError ? <p role="alert" className="text-sm text-destructive">{shownError}</p> : null}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        or use your email
-        <span className="h-px flex-1 bg-border" />
-      </div>
     </div>
   );
 }
 
-function GoogleSignIn() {
+function GoogleSignIn(props: GoogleSignInProps) {
   // Reading the URL's error code needs a Suspense boundary.
   return (
     <Suspense>
-      <GoogleSignInInner />
+      <GoogleSignInInner {...props} />
     </Suspense>
+  );
+}
+
+function Divider({ children }: { children: string }) {
+  return (
+    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <span className="h-px flex-1 bg-border" />
+      {children}
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
+function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type">) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return (
+    <div className="relative">
+      <Input {...props} type={visible ? "text" : "password"} className="pr-10" />
+      <button
+        type="button"
+        onClick={() => setVisible((value) => !value)}
+        aria-label={visible ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Icon aria-hidden="true" className="size-4" />
+      </button>
+    </div>
   );
 }
 
@@ -96,6 +138,7 @@ export function SignInForm() {
   return (
     <div className="flex flex-col gap-4">
       <GoogleSignIn />
+      <Divider>or use your email</Divider>
       <EmailSignInForm />
     </div>
   );
@@ -141,14 +184,33 @@ function EmailSignInForm() {
   );
 }
 
+type JoinAs = "writer" | "reviewer";
+
+const JOIN_OPTIONS: { value: JoinAs; label: string }[] = [
+  { value: "writer", label: "Writer" },
+  { value: "reviewer", label: "Reviewer" },
+];
+
 export function SignUpForm() {
+  const [joinAs, setJoinAs] = useState<JoinAs | null>(null);
+  const [joinError, setJoinError] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm({ resolver: zodResolver(signUpSchema) });
 
-  const onSubmit = handleSubmit(async (values) => {
+  // Every account starts as a reader. The choice only decides which application the
+  // dashboard opens with, so nobody can make themselves a writer or reviewer here.
+  const welcomeURL = joinAs ? `/dashboard?join=${joinAs}` : "/dashboard";
+
+  function hasChosen() {
+    setJoinError(joinAs === null);
+    return joinAs !== null;
+  }
+
+  const onSubmit = handleSubmit(async ({ name, email, password }) => {
+    if (!hasChosen()) return;
     setError(null);
-    const result = await authClient.signUp.email({ ...values, callbackURL: "/dashboard" });
+    const result = await authClient.signUp.email({ name, email, password, callbackURL: welcomeURL });
     if (result.error) {
       setError(result.error.message ?? "We could not create your account. Please try again.");
       return;
@@ -159,32 +221,61 @@ export function SignUpForm() {
   if (sent) {
     return (
       <p role="status" className="leading-7">
-        Almost there. We sent you a link to verify your email address. Open it to finish creating your account.
+        Check your email and open the link to finish creating your account.
       </p>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <GoogleSignIn />
+    <div className="flex flex-col gap-5">
+      <fieldset>
+        <legend className="sr-only">Join as</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {JOIN_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-center justify-center rounded-lg border bg-card px-3 py-4 font-medium transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2"
+            >
+              <input
+                type="radio"
+                name="joinAs"
+                value={option.value}
+                checked={joinAs === option.value}
+                onChange={() => {
+                  setJoinAs(option.value);
+                  setJoinError(false);
+                }}
+                className="sr-only"
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {joinError ? <p role="alert" className="mt-2 text-sm text-destructive">Choose Writer or Reviewer</p> : null}
+      </fieldset>
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <Field label="Full name" htmlFor="name" error={formState.errors.name?.message}>
+        <Field label="Name" htmlFor="name" error={formState.errors.name?.message}>
           <Input id="name" autoComplete="name" {...register("name")} />
         </Field>
         <Field label="Email" htmlFor="email" error={formState.errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" {...register("email")} />
         </Field>
-        <Field label="Password" htmlFor="password" hint="At least 10 characters." error={formState.errors.password?.message}>
-          <Input id="password" type="password" autoComplete="new-password" {...register("password")} />
+        <Field label="Password" htmlFor="password" error={formState.errors.password?.message}>
+          <PasswordInput id="password" autoComplete="new-password" placeholder="At least 10 characters" {...register("password")} />
+        </Field>
+        <Field label="Confirm password" htmlFor="confirmPassword" error={formState.errors.confirmPassword?.message}>
+          <PasswordInput id="confirmPassword" autoComplete="new-password" {...register("confirmPassword")} />
         </Field>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={formState.isSubmitting}>
           {formState.isSubmitting ? "Creating account" : "Create account"}
         </Button>
-        <p className="text-sm text-muted-foreground">
-          Already registered? <Link href="/sign-in" className="text-primary underline underline-offset-4">Sign in</Link>
-        </p>
       </form>
+      <Divider>or</Divider>
+      <GoogleSignIn welcomeURL={welcomeURL} onBeforeStart={hasChosen} />
+      <p className="text-center text-sm text-muted-foreground">
+        Already registered? <Link href="/sign-in" className="text-primary underline underline-offset-4">Sign in</Link>
+      </p>
     </div>
   );
 }

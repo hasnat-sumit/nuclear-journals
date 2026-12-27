@@ -35,6 +35,12 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   next();
 }
 
+// For actions open to visitors too: a signed-in user is recognised, others pass through.
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  req.currentUser = (await loadCurrentUser(req)) ?? undefined;
+  next();
+}
+
 export function requireRole(...roles: Role[]) {
   return async (req: Request, res: Response, next: NextFunction) => {
     await requireAuth(req, res, () => undefined);

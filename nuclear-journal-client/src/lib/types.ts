@@ -1,4 +1,5 @@
 export type Role = "reader" | "writer" | "reviewer" | "editor";
+export type Language = "en" | "bn";
 export type SocialPlatform =
   | "website"
   | "linkedin"
@@ -86,6 +87,8 @@ export interface ArticleSummary {
   readingTime: number;
   featured: boolean;
   publishedAt: string | null;
+  // The original language first, then the translation if there is one.
+  languages: Language[];
 }
 
 export interface Reference {
@@ -99,6 +102,8 @@ export interface RatingSummary {
 }
 
 export interface ArticleDetail extends ArticleSummary {
+  // The language this response is in.
+  language: Language;
   contentHtml: string;
   references: Reference[];
   viewCount: number;
@@ -136,6 +141,7 @@ export interface Comment {
   id: string;
   content: string;
   author: string;
+  isGuest: boolean;
   createdAt: string;
 }
 
@@ -164,6 +170,8 @@ export interface WriterArticle {
   excerpt: string;
   contentJson: Record<string, unknown> | null;
   contentHtml: string;
+  originalLanguage: Language;
+  translation: { title: string; excerpt: string; contentJson: Record<string, unknown> | null; contentHtml: string } | null;
   coverImage: { url: string; publicId: string; alt: string } | null;
   category: CategoryRef | null;
   tags: string[];
@@ -242,6 +250,8 @@ export interface ReviewerAssignmentDetail {
     title: string;
     excerpt: string;
     contentHtml: string;
+    originalLanguage: Language;
+    translation: { title: string; excerpt: string; contentHtml: string } | null;
     category: CategoryRef | null;
     tags: string[];
     references: Reference[];
@@ -302,6 +312,8 @@ export interface EditorArticleDetail {
   article: EditorArticleRow & {
     excerpt: string;
     content: { html: string };
+    originalLanguage?: Language;
+    translation?: { title: string; excerpt: string; content: { html: string } } | null;
     tags: string[];
     references: Reference[];
     readingTime: number;

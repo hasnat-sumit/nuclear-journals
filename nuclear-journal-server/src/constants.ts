@@ -17,6 +17,10 @@ export const SOCIAL_PLATFORMS = [
   "google_scholar",
 ] as const;
 
+// Articles are written in one of these, with an optional translation into the other.
+export const LANGUAGES = ["en", "bn"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
 export const APPLICATION_STATUSES =["pending", "approved", "rejected"] as const;
 export const APPLICATION_TYPES = ["writer", "reviewer"] as const;
 export type ApplicationType = (typeof APPLICATION_TYPES)[number];

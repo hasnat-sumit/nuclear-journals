@@ -2,13 +2,12 @@ import { Router } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { toWriterStatus, type ArticleStatus, type WriterStatus } from "../constants.js";
-import { countWords, isCloudinaryUrl, readingTimeMinutes, sanitizeArticleHtml, toPlainText } from "../lib/content.js";
-import { AppError, notFoundError, objectId, paginated, paginationSchema, parse, slugSchema, toSlug } from "../lib/http.js";
+import { AppError, notFoundError, objectId, paginated, paginationSchema, parse, toSlug } from "../lib/http.js";
 import { currentUser, requireRole } from "../middleware/auth.js";
 import { ArticleFeedback } from "../models/article-feedback.model.js";
 import { Article, type ArticleDocument } from "../models/article.model.js";
 import { ArticleRevision } from "../models/article-revision.model.js";
-import { Category } from "../models/category.model.js";
+import { articleBodySchema, contentProblems, snapshot, toArticleFields } from "../services/article-content.js";
 import { notifyEditors } from "../services/notifications.js";
 import { toWriterArticle } from "../services/serializers.js";
 import { transitionArticle } from "../services/workflow.js";
@@ -16,33 +15,7 @@ import { transitionArticle } from "../services/workflow.js";
 export const writerRouter = Router();
 writerRouter.use(requireRole("writer"));
 
-const MIN_SUBMISSION_WORDS = 100;
 const EDITABLE_STATUSES = ["draft", "revision_requested"] as const;
-
-const articleBodySchema = z.object({
-  title: z.string().trim().min(3).max(200),
-  slug: slugSchema.optional(),
-  excerpt: z.string().trim().max(500).optional(),
-  categoryId: objectId.nullable().optional(),
-  tags: z.array(z.string().trim().toLowerCase().min(1).max(40)).max(10).optional(),
-  references: z
-    .array(z.object({ citation: z.string().trim().min(3).max(1000), url: z.url().nullable().optional() }))
-    .max(100)
-    .optional(),
-  contentJson: z.looseObject({ type: z.literal("doc") }).nullable().optional(),
-  contentHtml: z.string().max(1_000_000).optional(),
-  coverImage: z
-    .object({
-      url: z.url().refine(isCloudinaryUrl, "must be an uploaded image"),
-      publicId: z.string().max(300),
-      alt: z.string().trim().max(300),
-    })
-    .nullable()
-    .optional(),
-  declarations: z
-    .object({ author: z.boolean(), originality: z.boolean(), confidentiality: z.boolean() })
-    .optional(),
-});
 
 async function uniqueSlug(title: string) {
   const base = toSlug(title) || "article";
@@ -53,34 +26,13 @@ async function uniqueSlug(title: string) {
   return candidate;
 }
 
-// Turns validated input into database fields. Sanitizing here means unsafe HTML
-// can never be stored, whatever a client sends.
-async function toArticleFields(body: Partial<z.output<typeof articleBodySchema>>) {
-  const fields: Record<string, unknown> = { lastWriterEditAt: new Date() };
-
-  if (body.title !== undefined) fields.title = body.title;
-  if (body.slug !== undefined) fields.slug = body.slug;
-  if (body.excerpt !== undefined) fields.excerpt = body.excerpt;
-  if (body.tags !== undefined) fields.tags = [...new Set(body.tags)];
-  if (body.references !== undefined) fields.references = body.references;
-  if (body.coverImage !== undefined) fields.coverImage = body.coverImage ?? { url: null, publicId: null, alt: null };
-  if (body.contentJson !== undefined) fields["content.json"] = body.contentJson;
-  if (body.declarations !== undefined) fields.declarations = body.declarations;
-
-  if (body.categoryId !== undefined) {
-    if (body.categoryId && !(await Category.exists({ _id: body.categoryId, isActive: true }))) {
-      throw new AppError(400, "VALIDATION_ERROR", "Please choose an active category.");
-    }
-    fields.category = body.categoryId;
+function assertReadyToSubmit(article: ArticleDocument) {
+  const problems = contentProblems(article);
+  const { author, originality, confidentiality } = article.declarations ?? {};
+  if (!author || !originality || !confidentiality) problems.push("Confirm all three declarations.");
+  if (problems.length > 0) {
+    throw new AppError(422, "NOT_READY", "The article is not ready to submit.", problems);
   }
-  if (body.contentHtml !== undefined) {
-    const html = sanitizeArticleHtml(body.contentHtml);
-    const plainText = toPlainText(html);
-    fields["content.html"] = html;
-    fields.plainText = plainText;
-    fields.readingTime = readingTimeMinutes(plainText);
-  }
-  return fields;
 }
 
 async function findOwnArticle(id: unknown, authorId: string) {
@@ -91,34 +43,6 @@ async function findOwnArticle(id: unknown, authorId: string) {
   // Someone else's article looks the same as a missing one.
   if (!article) throw notFoundError("Article");
   return article;
-}
-
-function assertReadyToSubmit(article: ArticleDocument) {
-  const problems: string[] = [];
-  if (!article.excerpt || article.excerpt.length < 20) problems.push("Add a summary of at least 20 characters.");
-  if (!article.category) problems.push("Choose a main category.");
-  if (countWords(article.plainText ?? "") < MIN_SUBMISSION_WORDS) {
-    problems.push(`Write at least ${MIN_SUBMISSION_WORDS} words.`);
-  }
-  if (article.coverImage?.url && !article.coverImage.alt) problems.push("Add alt text for the cover image.");
-  const { author, originality, confidentiality } = article.declarations ?? {};
-  if (!author || !originality || !confidentiality) problems.push("Confirm all three declarations.");
-  if (problems.length > 0) {
-    throw new AppError(422, "NOT_READY", "The article is not ready to submit.", problems);
-  }
-}
-
-function snapshot(article: ArticleDocument, editedBy: string, version: number, changeSummary: string) {
-  return ArticleRevision.create({
-    article: article._id,
-    version,
-    title: article.title,
-    excerpt: article.excerpt,
-    content: article.content,
-    references: article.references,
-    editedBy,
-    changeSummary,
-  });
 }
 
 writerRouter.get("/articles", async (req, res) => {
@@ -165,6 +89,7 @@ writerRouter.post("/articles", async (req, res) => {
   const body = parse(articleBodySchema, req.body);
   const fields = await toArticleFields(body);
   const article = await new Article({
+    lastWriterEditAt: new Date(),
     ...expandDotted(fields),
     slug: body.slug ?? (await uniqueSlug(body.title)),
     author: currentUser(req).id,
@@ -192,7 +117,7 @@ writerRouter.patch("/articles/:id", async (req, res) => {
 
   const updated = await Article.findOneAndUpdate(
     { _id: id, author: user.id, status: { $in: [...EDITABLE_STATUSES] } },
-    { $set: fields },
+    { $set: { ...fields, lastWriterEditAt: new Date() } },
     { returnDocument: "after", runValidators: true },
   )
     .populate("category", "name slug")

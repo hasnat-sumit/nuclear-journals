@@ -17,6 +17,8 @@ export default defineConfig({
       SMTP_URL: "",
       CLOUDINARY_URL: "",
       INTERNAL_API_KEY: "test-internal-key-with-enough-length-1234",
+      GEMINI_API_KEY: "test-gemini-key",
+      GEMINI_MODEL: "",
       GOOGLE_CLIENT_ID: "test-google-client-id",
       GOOGLE_CLIENT_SECRET: "test-google-client-secret",
     },

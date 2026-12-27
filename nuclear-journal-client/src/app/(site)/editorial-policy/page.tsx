@@ -27,7 +27,11 @@ export default function EditorialPolicyPage() {
       </p>
       <h2>Comments and ratings</h2>
       <p>
-        Comments are moderated before they appear. Ratings are for reader feedback only and never influence editorial decisions or reviewer assignment.
+        Anyone can comment, with or without an account. Comments are moderated before they appear. Ratings are for reader feedback only and never influence editorial decisions or reviewer assignment.
+      </p>
+      <h2>Languages and AI</h2>
+      <p>
+        Articles may be published in English, Bangla or both. Writers may use AI to correct language or prepare a translation. The writer is responsible for checking the result, and both versions go through the same review before publication.
       </p>
       <h2>Corrections</h2>
       <p>

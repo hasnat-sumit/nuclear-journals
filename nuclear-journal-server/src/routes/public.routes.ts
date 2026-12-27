@@ -1,12 +1,11 @@
-import type { Request } from "express";
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { Types } from "mongoose";
 import { z } from "zod";
-import { RATING_TARGETS } from "../constants.js";
+import { LANGUAGES, RATING_TARGETS } from "../constants.js";
 import { AppError, notFoundError, objectId, paginated, paginationSchema, parse } from "../lib/http.js";
-import { currentUser, requireAuth } from "../middleware/auth.js";
-import { Article, type ArticleDocument } from "../models/article.model.js";
+import { currentUser, optionalAuth, requireAuth } from "../middleware/auth.js";
+import { writeLimiter } from "../middleware/rate-limit.js";
+import { Article, SUMMARY_FIELDS, type ArticleDocument } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
 import { Comment, Rating } from "../models/engagement.models.js";
 import { ReviewAssignment } from "../models/review-assignment.model.js";
@@ -20,18 +19,6 @@ const PUBLIC_POPULATE = [
   { path: "category", select: "name slug" },
   { path: "author", select: "name image bio" },
 ];
-
-const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
-function writeLimiter(limit: number) {
-  return rateLimit({
-    windowMs: FIFTEEN_MINUTES_MS,
-    limit,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    keyGenerator: (req: Request) => req.currentUser?.id ?? "anonymous",
-    message: { error: { code: "RATE_LIMITED", message: "Too many requests. Please try again later." } },
-  });
-}
 
 const listSchema = paginationSchema.extend({
   q: z.string().trim().min(1).max(200).optional(),
@@ -57,7 +44,7 @@ async function listPublished(query: unknown) {
 
   const byRelevance = q && sort === "relevant";
   const find = Article.find(filter, byRelevance ? { score: { $meta: "textScore" } } : {}).select(
-    "-content -plainText",
+    SUMMARY_FIELDS,
   );
   const [rows, total] = await Promise.all([
     find
@@ -117,6 +104,8 @@ publicRouter.get("/search", async (req, res) => {
 
 publicRouter.get("/articles/:slug", async (req, res) => {
   const slug = parse(z.string().max(120), req.params.slug);
+  // An unknown or unavailable language falls back to the original.
+  const lang = z.enum(LANGUAGES).optional().catch(undefined).parse(req.query.lang);
   const article = await Article.findOne({ slug, status: "published" })
     .populate(PUBLIC_POPULATE)
     .lean<ArticleDocument>();
@@ -124,7 +113,7 @@ publicRouter.get("/articles/:slug", async (req, res) => {
 
   const [related, reviewers, rating] = await Promise.all([
     Article.find({ status: "published", category: article.category, _id: { $ne: article._id } })
-      .select("-content -plainText")
+      .select(SUMMARY_FIELDS)
       .sort({ publishedAt: -1 })
       .limit(3)
       .populate(PUBLIC_POPULATE)
@@ -134,7 +123,7 @@ publicRouter.get("/articles/:slug", async (req, res) => {
   ]);
 
   res.json({
-    data: { ...toPublicArticle(article), related: related.map(toPublicArticleSummary), reviewers, rating },
+    data: { ...toPublicArticle(article, lang), related: related.map(toPublicArticleSummary), reviewers, rating },
   });
 });
 
@@ -208,7 +197,7 @@ async function publiclyCreditedArticleIds(reviewerId: Types.ObjectId) {
   if (!profile) return null;
   const assignments = await ReviewAssignment.find({ reviewer: reviewerId, status: "completed" }).select("article").lean();
   const articles = await Article.find({ _id: { $in: assignments.map((item) => item.article) }, status: "published" })
-    .select("-content -plainText")
+    .select(SUMMARY_FIELDS)
     .sort({ publishedAt: -1 })
     .populate(PUBLIC_POPULATE)
     .lean<ArticleDocument[]>();
@@ -249,24 +238,37 @@ publicRouter.get("/articles/:slug/comments", async (req, res) => {
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("user", "name")
-      .lean<{ _id: Types.ObjectId; content: string; createdAt: Date; user: { name: string } | null }[]>(),
+      .lean<{ _id: Types.ObjectId; content: string; createdAt: Date; guestName?: string; user?: { name: string } | null }[]>(),
     Comment.countDocuments(filter),
   ]);
   const data = rows.map((row) => ({
     id: String(row._id),
     content: row.content,
-    author: row.user?.name ?? "Former member",
+    author: row.guestName ?? row.user?.name ?? "Former member",
+    // Shown next to the name, because anyone can type any name.
+    isGuest: Boolean(row.guestName),
     createdAt: row.createdAt,
   }));
   res.json(paginated(data, total, page, limit));
 });
 
-publicRouter.post("/articles/:slug/comments", requireAuth, writeLimiter(10), async (req, res) => {
+const guestCommentSchema = z.object({
+  name: z.string().trim().min(2, "enter your name").max(60),
+  // Hidden on the page, so only automated form-fillers complete it.
+  website: z.string().optional(),
+});
+
+// Open to visitors. Every comment waits for an editor before it appears.
+publicRouter.post("/articles/:slug/comments", optionalAuth, writeLimiter(10), async (req, res) => {
   const slug = parse(z.string().max(120), req.params.slug);
   const { content } = parse(z.object({ content: z.string().trim().min(2).max(2000) }), req.body);
+  const guest = req.currentUser ? null : parse(guestCommentSchema, req.body);
   const article = await Article.findOne({ slug, status: "published" }).select("_id").lean();
   if (!article) throw notFoundError("Article");
-  await Comment.create({ article: article._id, user: currentUser(req).id, content });
+  // Bots get the same answer as people, so they learn nothing.
+  if (!guest?.website) {
+    await Comment.create({ article: article._id, content, ...(guest ? { guestName: guest.name } : { user: currentUser(req).id }) });
+  }
   res.status(201).json({ data: { status: "pending" }, message: "Your comment will appear after moderation." });
 });
 

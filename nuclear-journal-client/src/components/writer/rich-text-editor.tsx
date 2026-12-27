@@ -4,7 +4,7 @@ import Image from "@tiptap/extension-image";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Code, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Quote, Redo, Undo } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
@@ -69,10 +69,14 @@ export function RichTextEditor({
   initialContent,
   onChange,
   labelId,
+  replacement,
 }: {
-  initialContent: Record<string, unknown> | null;
+  // Tiptap JSON, or HTML for an article stored without it.
+  initialContent: Record<string, unknown> | string | null;
   onChange: (value: EditorValue) => void;
   labelId: string;
+  // Pass a new object to replace the text. It goes through the editor, so Undo works.
+  replacement?: { html: string } | null;
 }) {
   const editor = useEditor({
     extensions: [
@@ -90,6 +94,10 @@ export function RichTextEditor({
     },
     onUpdate: ({ editor: current }) => onChange({ json: current.getJSON() as Record<string, unknown>, html: current.getHTML() }),
   });
+
+  useEffect(() => {
+    if (editor && replacement) editor.commands.setContent(replacement.html, { emitUpdate: true });
+  }, [editor, replacement]);
 
   return (
     <div className="overflow-hidden rounded-lg border border-input bg-card">

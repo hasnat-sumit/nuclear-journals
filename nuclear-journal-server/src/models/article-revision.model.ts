@@ -7,6 +7,7 @@ const articleRevisionSchema = new Schema(
     title: { type: String, required: true },
     excerpt: String,
     content: { json: Schema.Types.Mixed, html: String },
+    translation: Schema.Types.Mixed,
     references: { type: [{ _id: false, citation: String, url: String }], default: [] },
     editedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     changeSummary: { type: String, default: "", maxlength: 1000 },

@@ -14,7 +14,9 @@ export const Bookmark = model("Bookmark", bookmarkSchema);
 const commentSchema = new Schema(
   {
     article: { type: Schema.Types.ObjectId, ref: "Article", required: true },
-    user: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // A comment has either an account or, for visitors who are not signed in, a name.
+    user: { type: Schema.Types.ObjectId, ref: "User" },
+    guestName: { type: String, maxlength: 60, required: function (this: { user?: unknown }) { return !this.user; } },
     content: { type: String, required: true, maxlength: 2000 },
     status: { type: String, enum: COMMENT_STATUSES, default: "pending" },
   },

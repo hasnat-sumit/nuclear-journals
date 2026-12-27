@@ -9,6 +9,7 @@ import { Field } from "@/components/form-field";
 import { ReviewForm } from "@/components/reviewer/review-form";
 import { ArticleArt } from "@/components/site/artwork";
 import { StatusBadge } from "@/components/status-badge";
+import { TranslationPreview } from "@/components/translation-preview";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,6 +112,7 @@ export default function ReviewerAssignmentPage() {
               </>
             ) : null}
           </article>
+          <TranslationPreview originalLanguage={assignment.article.originalLanguage} translation={assignment.article.translation} />
 
           {canReview ? (
             <section aria-labelledby="review-heading" className="flex flex-col gap-5 rounded-xl border bg-card p-6 md:p-8">

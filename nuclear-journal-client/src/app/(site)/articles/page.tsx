@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArticleGridSkeleton, EmptyState } from "@/components/feedback-states";
 import { ArticleGrid } from "@/components/site/article-cards";
+import { TopicFinder } from "@/components/site/topic-finder";
 import { Pagination } from "@/components/site/pagination";
 import { getPublicData, getPublicList } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -107,6 +108,7 @@ export default function ArticlesPage({ searchParams }: { searchParams: Promise<S
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 sm:px-6">
       <h1 className="text-4xl font-semibold">Articles</h1>
+      <TopicFinder />
       <Suspense fallback={<ArticleGridSkeleton />}>
         <Results searchParams={searchParams} />
       </Suspense>

@@ -15,7 +15,8 @@ interface CommentRow {
   _id: string;
   content: string;
   createdAt: string;
-  user: { name: string; email: string } | null;
+  guestName?: string;
+  user?: { name: string; email: string } | null;
   article: { title: string; slug: string } | null;
 }
 
@@ -65,7 +66,7 @@ export default function ModerationPage() {
             {comments.data?.data.map((row) => (
               <li key={row._id} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
                 <p className="text-sm text-muted-foreground">
-                  {row.user?.name ?? "Unknown"} ({row.user?.email}) on &quot;{row.article?.title}&quot; · {formatDate(row.createdAt)}
+                  {row.guestName ? `${row.guestName} (guest, not signed in)` : `${row.user?.name ?? "Unknown"} (${row.user?.email ?? "no email"})`} on &quot;{row.article?.title}&quot; · {formatDate(row.createdAt)}
                 </p>
                 <p className="leading-7 whitespace-pre-wrap">{row.content}</p>
                 <div className="flex gap-2">

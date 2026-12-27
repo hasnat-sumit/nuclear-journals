@@ -11,6 +11,7 @@ import { AssignPanel } from "@/components/editor/assign-panel";
 import { ErrorState, LoadingSkeleton } from "@/components/feedback-states";
 import { Field } from "@/components/form-field";
 import { StatusBadge } from "@/components/status-badge";
+import { TranslationPreview } from "@/components/translation-preview";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -128,7 +129,10 @@ export default function EditorArticlePage() {
             action={<StatusBadge status={detail.article.status} />}
           />
           {detail.article.status === "published" ? (
-            <Link href={`/articles/${detail.article.slug}`} className="text-sm font-medium text-brand-teal hover:underline">View public page</Link>
+            <div className="flex flex-wrap gap-4 text-sm font-medium text-brand-teal">
+              <Link href={`/articles/${detail.article.slug}`} className="hover:underline">View public page</Link>
+              <Link href={`/dashboard/editor/articles/${id}/edit`} className="hover:underline">Correct this article</Link>
+            </div>
           ) : null}
 
           <DecisionPanel articleId={id} status={detail.article.status} onChanged={reload} />
@@ -200,6 +204,24 @@ export default function EditorArticlePage() {
               ) : null}
             </div>
           </section>
+
+          <TranslationPreview
+            originalLanguage={detail.article.originalLanguage ?? "en"}
+            translation={detail.article.translation ? { ...detail.article.translation, contentHtml: detail.article.translation.content.html } : null}
+          />
+
+          {detail.revisions.length > 0 ? (
+            <section aria-labelledby="revisions-heading" className="flex flex-col gap-3">
+              <h2 id="revisions-heading" className="text-xl font-semibold">Revision history</h2>
+              <ul className="flex flex-col gap-1 text-sm">
+                {detail.revisions.map((revision) => (
+                  <li key={revision._id} className="border-t py-2">
+                    <strong>Version {revision.version}</strong> · {formatDate(revision.createdAt)}: {revision.changeSummary}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section aria-labelledby="history-heading" className="flex flex-col gap-3">
             <h2 id="history-heading" className="text-xl font-semibold">Activity</h2>

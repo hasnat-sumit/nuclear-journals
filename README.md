@@ -83,6 +83,20 @@ The sign-in and sign-up pages show a "Continue with Google" button. It works onc
 
 The first Google sign-in creates a reader account; later ones sign in to it. If the email is already registered with a password, Google is linked to that account only after its email has been verified.
 
+### AI assistant (optional)
+
+Writers can translate between English and Bangla, fix grammar, and get title and summary suggestions. Readers can ask for articles on a topic. AI output is never saved or published by itself: the writer checks and edits it, and the normal review applies.
+
+It uses Google Gemini. Create a key in [Google AI Studio](https://aistudio.google.com/apikey), put it in `nuclear-journal-server/.env` as `GEMINI_API_KEY`, and restart the API. Without a key everything else works, and the AI buttons say the assistant is not set up.
+
+Before using the **free tier** on the public site, read the [Gemini API terms](https://aistudio.google.com/docs/terms):
+
+- Google may use what is sent to improve its products, and people may read it. The terms say not to submit confidential information, which matters for unpublished drafts.
+- Apps offered to users in the EEA, the UK or Switzerland must use the paid tier.
+- All use shares one daily limit. When it runs out, the assistant asks people to try later.
+
+On a paid key, content is not used to improve Google's products. The provider code is all in `nuclear-journal-server/src/lib/ai.ts`.
+
 ## Commands
 
 Run these from the repository root.
@@ -110,7 +124,7 @@ You will need accounts for MongoDB Atlas, Cloudinary, an email (SMTP) provider, 
 
 **API (Node.js host).** Use the repository root, build with `npm ci && npm run build -w nuclear-journal-server`, and start with `npm start -w nuclear-journal-server`. Set these variables, using `nuclear-journal-server/.env.example` as the guide:
 
-`NODE_ENV=production`, `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_ORIGINS`, `INTERNAL_API_KEY`, `SMTP_URL`, `EMAIL_FROM`, `CLOUDINARY_URL`, `TRUST_PROXY_HOPS`, and optionally `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+`NODE_ENV=production`, `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_ORIGINS`, `INTERNAL_API_KEY`, `SMTP_URL`, `EMAIL_FROM`, `CLOUDINARY_URL`, `TRUST_PROXY_HOPS`, and optionally `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY` and `GEMINI_MODEL`.
 
 The API refuses to start if a required value is missing or still a development default. Use `/api/v1/health` as the host's health check path.
 
